@@ -12,8 +12,7 @@ const justPressed = {};
 window.addEventListener('keydown', e => {
   justPressed[e.code] = !keys[e.code];
   keys[e.code] = true;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
-    e.preventDefault();
+  if (e.code === 'Space') e.preventDefault();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
@@ -62,6 +61,13 @@ const RADII  = [0, 16, 30, 50];   // por tamaño 1, 2, 3
 const SPEEDS = [0, 85, 55, 32];   // velocidad base por tamaño
 const POINTS = [0, 100, 50, 20];  // puntos por tamaño
 
+// Forma fija calcada de la imagen (vértices normalizados, radio = 1)
+const SHAPE_FIJA = [
+  [-0.11, -0.99], [0.45, -0.83], [0.34, -0.22], [0.90, -0.05], [0.74, 0.57],
+  [0.24, 0.56], [0.01, 0.95], [-0.69, 0.61], [-1.01, 0.03], [-0.86, -0.59],
+];
+const SHAPE_FIJA_PROB = 0.25;     // probabilidad de que un asteroide use esa forma
+
 class Asteroid {
   constructor(x, y, size = 3) {
     this.x    = x;
@@ -77,13 +83,19 @@ class Asteroid {
     this.rotSpeed = rand(-1.2, 1.2);
     this.rot = rand(0, Math.PI * 2);
 
-    // Polígono irregular
-    const n = randInt(8, 13);
     this.verts = [];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const r = this.radius * rand(0.6, 1.0);
-      this.verts.push([Math.cos(a) * r, Math.sin(a) * r]);
+    if (Math.random() < SHAPE_FIJA_PROB) {
+      // Variante de forma fija (con muesca), escalada al radio
+      for (const [vx, vy] of SHAPE_FIJA)
+        this.verts.push([vx * this.radius, vy * this.radius]);
+    } else {
+      // Polígono irregular
+      const n = randInt(8, 13);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const r = this.radius * rand(0.6, 1.0);
+        this.verts.push([Math.cos(a) * r, Math.sin(a) * r]);
+      }
     }
   }
 
@@ -144,10 +156,10 @@ class Ship {
     const THRUST = 260;  // px/s²
     const DRAG   = 0.987;
 
-    if (keys['ArrowLeft'])  this.angle -= ROT * dt;
-    if (keys['ArrowRight']) this.angle += ROT * dt;
+    if (keys['KeyA']) this.angle -= ROT * dt;
+    if (keys['KeyD']) this.angle += ROT * dt;
 
-    this.thrusting = !!keys['ArrowUp'];
+    this.thrusting = !!keys['KeyW'];
     if (this.thrusting) {
       this.vx += Math.cos(this.angle) * THRUST * dt;
       this.vy += Math.sin(this.angle) * THRUST * dt;
